@@ -22,7 +22,7 @@ momo-sms-rest-api/
 │   ├── parser.py
 │   └── search_benchmark.py
 └── docs/
-    └── api_docs
+    └── api_docs.md
 ```
 
 ## Prerequisites
@@ -268,7 +268,28 @@ An unknown ID returns `404`.
 
 ## Data Lifetime
 
-The API uses `TRANSACTIONS_STORE`, an in-memory Python dictionary. It starts
-with one sample transaction and is not seeded from `transactions.json`.
-Changes made through POST, PUT, and DELETE last only until the server process
-stops. Restarting the server resets the store.
+The API loads `transactions.json` into an in-memory Python dictionary when the
+server starts. Run `python3 dsa/parser.py` first if the JSON file is missing.
+
+Changes made through POST, PUT, and DELETE are saved back to
+`transactions.json`. Restarting the server reloads the persisted file.
+
+## Submission Deliverables Checklist
+
+Present in this repository:
+
+- [x] `api/` server and Basic Authentication implementation
+- [x] `dsa/parser.py` XML-to-JSON parser
+- [x] `dsa/search_benchmark.py` linear-search and dictionary-lookup benchmark
+- [x] `docs/api_docs.md` endpoint documentation
+- [x] `README.md` setup and usage instructions
+- [x] `transactions.json` generated from the XML dataset
+
+Still required outside the code implementation:
+
+- [ ] Team participation sheet containing the team name, assignment title,
+  member roles, participation, meetings, and notes
+- [ ] PDF report covering API security, endpoint documentation, DSA results,
+  and Basic Authentication limitations
+- [ ] Screenshot files inside `screenshots/` for authenticated GET,
+  unauthorized GET, POST, PUT, and DELETE
