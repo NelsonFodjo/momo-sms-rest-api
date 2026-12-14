@@ -6,6 +6,9 @@ from datetime import datetime
 from typing import Dict, List, Optional
 
 
+INPUT_XML_FILE = "modified_sms_v2.xml"
+OUTPUT_JSON_FILE = "transactions.json"
+
 CATEGORY_PATTERNS = [
     ("INCOMING_MONEY", re.compile(r"You have received\s+([\d,]+)\s*RWF\s+from\s+(.+?)\s+\(", re.IGNORECASE)),
     ("PAYMENT_MERCHANT", re.compile(r"TxId:\s*(\d+).*?Your payment of\s+([\d,]+)\s*RWF\s+to\s+(.+?)\s+has been completed", re.IGNORECASE)),
@@ -90,8 +93,8 @@ def parse_xml_file(xml_path: str) -> List[Dict]:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Parse MTN MoMo SMS XML into normalized JSON.")
-    parser.add_argument("--input", required=True, help="Path to modified_sms_v2.xml")
-    parser.add_argument("--output", default="examples/parsed_transactions.json", help="Output JSON path")
+    parser.add_argument("--input", default=INPUT_XML_FILE, help="Path to modified_sms_v2.xml")
+    parser.add_argument("--output", default=OUTPUT_JSON_FILE, help="Output JSON path")
     args = parser.parse_args()
 
     records = parse_xml_file(args.input)
