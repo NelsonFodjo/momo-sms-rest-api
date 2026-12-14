@@ -2,7 +2,10 @@ import json
 import os
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import urlparse
-from api.auth import is_authorized
+try:
+    from .auth import is_authorized
+except ImportError:
+    from auth import is_authorized
 
 # In-memory store pre-seeded for immediate standalone API testing
 TRANSACTIONS_STORE = {

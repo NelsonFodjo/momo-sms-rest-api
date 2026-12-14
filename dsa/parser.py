@@ -2,7 +2,7 @@ import argparse
 import json
 import re
 import xml.etree.ElementTree as ET
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Dict, List, Optional
 
 
@@ -42,7 +42,7 @@ def parse_sms_element(idx: int, sms_elem: ET.Element) -> Dict:
     body = sms_elem.attrib.get("body", "")
     date_ms = int(sms_elem.attrib.get("date", "0"))
     readable_date = sms_elem.attrib.get("readable_date", "")
-    iso_timestamp = datetime.utcfromtimestamp(date_ms / 1000.0).isoformat() + "Z" if date_ms else readable_date
+    iso_timestamp = datetime.fromtimestamp(date_ms / 1000.0, timezone.utc).isoformat().replace("+00:00", "Z") if date_ms else readable_date
 
     category = "OTHER"
     amount = 0.0

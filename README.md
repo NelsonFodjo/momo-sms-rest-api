@@ -1,72 +1,274 @@
-# MoMo SMS REST API (`momo-sms-rest-api`)
+# MoMo SMS REST API
 
-A plain-Python (`http.server`) REST API that parses MTN MobileMoney SMS XML records (`modified_sms_v2.xml`), secures CRUD endpoints with HTTP Basic Authentication, and benchmarks Linear Search ($O(n)$) against Dictionary Lookup ($O(1)$).
+A plain-Python REST API for MTN MoMo SMS data. The project parses
+`modified_sms_v2.xml`, normalizes transactions into `transactions.json`,
+provides authenticated CRUD endpoints, and compares linear search with
+dictionary lookup.
 
-## Repository Structure
+No third-party Python packages are required. Python 3.8 or newer is sufficient.
+
+## Project Structure
 
 ```text
 momo-sms-rest-api/
 ├── README.md
 ├── .gitignore
+├── modified_sms_v2.xml
+├── transactions.json
 ├── api/
-│   ├── __init__.py
-│   ├── auth.py                  # HTTP Basic Authentication validator
-│   └── server.py                # Plain Python http.server REST API (GET, POST, PUT, DELETE)
+│   ├── auth.py
+│   └── server.py
 ├── dsa/
-│   ├── __init__.py
-│   ├── parser.py                # Parses modified_sms_v2.xml into JSON transaction objects
-│   └── search_benchmark.py      # Linear Search O(n) vs. Dictionary Lookup O(1) benchmark
-├── docs/
-│   └── api_docs.md              # Complete endpoint, request/response, and error documentation
-├── screenshots/
-│   └── .gitkeep                 # Place curl / Postman test screenshots here
-└── MoMo_SMS_REST_API_Report.pdf # Final PDF Report (Security, Endpoints, DSA & Reflection)
+│   ├── parser.py
+│   └── search_benchmark.py
+└── docs/
+    └── api_docs
 ```
 
-## Setup & Usage (No External Dependencies Required)
+## Prerequisites
 
-Uses only Python 3.8+ standard library modules (`http.server`, `xml.etree.ElementTree`, `json`, `base64`, `hmac`, `re`, `time`).
+- Python 3.8+
+- `modified_sms_v2.xml` in the project root
+- A terminal opened at the project root
 
-1. **Place `modified_sms_v2.xml` in the project root directory.**
-2. **Parse the XML file into JSON (`transactions.json`):**
-   ```bash
-   python3 -m dsa.parser --input modified_sms_v2.xml --output transactions.json
-   ```
-3. **Run the DSA Search Efficiency Benchmark (Linear Search vs. Dictionary Lookup):**
-   ```bash
-   python3 -m dsa.search_benchmark --input transactions.json
-   ```
-4. **Start the REST API Server:**
-   ```bash
-   export API_USER="admin"
-   export API_PASS="secret123"
-   python3 -m api.server
-   ```
-   The server listens on `http://localhost:8000` and automatically loads `transactions.json` (or parses `modified_sms_v2.xml` if present).
+## Parse the SMS XML
 
-## Quick `curl` Test Commands
+Run the parser without any arguments:
 
-- **Successful `GET /transactions` (200 OK):**
-  ```bash
-  curl -i -u admin:secret123 http://localhost:8000/transactions
-  ```
-- **Unauthorized `GET /transactions` (401 Unauthorized):**
-  ```bash
-  curl -i -u admin:wrongpass http://localhost:8000/transactions
-  ```
-- **Create `POST /transactions` (201 Created):**
-  ```bash
-  curl -i -u admin:secret123 -X POST http://localhost:8000/transactions \
-    -H "Content-Type: application/json" \
-    -d '{"transaction_type":"INCOMING_MONEY","amount":5000,"sender":"Alice","receiver":"Self","timestamp":"2024-07-15T10:00:00Z"}'
-  ```
-- **Update `PUT /transactions/1` (200 OK):**
-  ```bash
-  curl -i -u admin:secret123 -X PUT http://localhost:8000/transactions/1 \
-    -H "Content-Type: application/json" \
-    -d '{"amount":2500}'
-  ```
-- **Delete `DELETE /transactions/1` (200 OK):**
-  ```bash
-  curl -i -u admin:secret123 -X DELETE http://localhost:8000/transactions/1
-  ```
+```bash
+python3 dsa/parser.py
+```
+
+The default input is `modified_sms_v2.xml`, and the default output is
+`transactions.json`. The XML must contain `<sms>` elements with `body`,
+`date`, and `readable_date` attributes.
+
+Optional arguments remain available:
+
+```bash
+python3 dsa/parser.py --input path/to/file.xml --output path/to/output.json
+```
+
+The parser creates one object per `<sms>` element:
+
+```json
+{
+  "id": 1,
+  "external_tx_id": "76662021700",
+  "category": "INCOMING_MONEY",
+  "amount": 2000.0,
+  "fee": 0.0,
+  "balance_after": 2000.0,
+  "currency": "RWF",
+  "counterparty": "Jane Smith",
+  "timestamp": "2024-05-10T14:30:58.724000Z",
+  "raw_body": "Original SMS text"
+}
+```
+
+Supported category values are:
+
+- `INCOMING_MONEY`
+- `PAYMENT_MERCHANT`
+- `P2P_TRANSFER`
+- `BANK_DEPOSIT`
+- `AIRTIME_BILL`
+- `CASH_WITHDRAWAL`
+- `OTHER`
+
+For SMS messages that do not match a category pattern, the parser keeps
+`OTHER`, `amount: 0.0`, and `counterparty: null`. If no transaction ID is found,
+`external_tx_id` uses `SMS-00001`, `SMS-00002`, and so on.
+
+## Run the Search Benchmark
+
+Run the benchmark with no arguments:
+
+```bash
+python3 dsa/search_benchmark.py
+```
+
+The benchmark uses 1,693 synthetic records, looks up five target IDs, and
+repeats all lookups 10,000 times. It prints the linear search time, dictionary
+lookup time, and speedup factor.
+
+## Start the REST API
+
+Set credentials and start the server:
+
+```bash
+export API_USER="admin"
+export API_PASS="secret123"
+python3 api/server.py
+```
+
+The server listens on `0.0.0.0:8000`. Its public URL is
+`http://localhost:8000`.
+
+To use a custom port:
+
+```bash
+API_PORT=8080 python3 api/server.py
+```
+
+The API credentials default to `admin` / `secret123` when `API_USER` and
+`API_PASS` are not set.
+
+### Authentication
+
+Every endpoint requires HTTP Basic Authentication.
+
+Example:
+
+```bash
+curl -u admin:secret123 http://localhost:8000/transactions
+```
+
+Missing or invalid credentials return `401 Unauthorized`.
+
+## API Endpoints
+
+### List transactions
+
+```http
+GET /transactions
+```
+
+Returns the in-memory transaction store:
+
+```json
+{
+  "count": 1,
+  "data": [
+    {
+      "id": 1,
+      "external_tx_id": "76662021700",
+      "category": "INCOMING_MONEY",
+      "amount": 2000.0,
+      "fee": 0.0,
+      "balance_after": 2000.0,
+      "currency": "RWF",
+      "counterparty": "Jane Smith",
+      "timestamp": "2024-05-10T16:30:51Z"
+    }
+  ]
+}
+```
+
+Example:
+
+```bash
+curl -i -u admin:secret123 http://localhost:8000/transactions
+```
+
+### Get one transaction
+
+```http
+GET /transactions/{id}
+```
+
+Example:
+
+```bash
+curl -i -u admin:secret123 http://localhost:8000/transactions/1
+```
+
+A missing numeric ID returns `404`:
+
+```json
+{"error": "Transaction 999 not found"}
+```
+
+### Create a transaction
+
+```http
+POST /transactions
+Content-Type: application/json
+```
+
+Example:
+
+```bash
+curl -i -u admin:secret123 \
+  -X POST http://localhost:8000/transactions \
+  -H "Content-Type: application/json" \
+  -d '{
+    "external_tx_id": "SMS-00001",
+    "category": "INCOMING_MONEY",
+    "amount": 5000.0,
+    "fee": 0.0,
+    "balance_after": 5000.0,
+    "currency": "RWF",
+    "counterparty": "Alice",
+    "timestamp": "2024-07-15T10:00:00Z",
+    "raw_body": "You have received 5,000 RWF from Alice"
+  }'
+```
+
+The server assigns the next numeric `id` and returns `201 Created`. The
+current implementation does not require or validate a fixed set of fields,
+although malformed JSON returns `400`.
+
+### Update a transaction
+
+```http
+PUT /transactions/{id}
+Content-Type: application/json
+```
+
+Example:
+
+```bash
+curl -i -u admin:secret123 \
+  -X PUT http://localhost:8000/transactions/1 \
+  -H "Content-Type: application/json" \
+  -d '{"amount": 2500.0, "fee": 50.0}'
+```
+
+The update merges fields into the existing record, forces `id` to remain the
+route ID, and returns `200 OK`. An unknown ID returns `404`.
+
+### Delete a transaction
+
+```http
+DELETE /transactions/{id}
+```
+
+Example:
+
+```bash
+curl -i -u admin:secret123 \
+  -X DELETE http://localhost:8000/transactions/1
+```
+
+The server returns `200 OK` and the deleted object:
+
+```json
+{
+  "deleted": {
+    "id": 1,
+    "external_tx_id": "76662021700",
+    "category": "INCOMING_MONEY",
+    "amount": 2000.0
+  }
+}
+```
+
+An unknown ID returns `404`.
+
+## Response and Error Codes
+
+| Status | Meaning |
+|---|---|
+| `200 OK` | Successful GET, PUT, or DELETE |
+| `201 Created` | Transaction created successfully |
+| `400 Bad Request` | Request body contains malformed JSON |
+| `401 Unauthorized` | Missing or invalid Basic Authentication credentials |
+| `404 Not Found` | Unknown transaction or endpoint |
+
+## Data Lifetime
+
+The API uses `TRANSACTIONS_STORE`, an in-memory Python dictionary. It starts
+with one sample transaction and is not seeded from `transactions.json`.
+Changes made through POST, PUT, and DELETE last only until the server process
+stops. Restarting the server resets the store.
