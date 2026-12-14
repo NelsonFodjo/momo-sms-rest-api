@@ -1,2 +1,1 @@
-"""REST API package for MoMo SMS Analytics."""
-
+"""XML parsing and Data Structures & Algorithms (DSA) search comparison package."""
