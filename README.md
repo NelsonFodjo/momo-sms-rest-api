@@ -291,5 +291,13 @@ Still required outside the code implementation:
   member roles, participation, meetings, and notes
 - [ ] PDF report covering API security, endpoint documentation, DSA results,
   and Basic Authentication limitations
-- [ ] Screenshot files inside `screenshots/` for authenticated GET,
-  unauthorized GET, POST, PUT, and DELETE
+
+Screenshot evidence is available in `screenshots/`:
+
+- `01_authenticated_get.png`
+- `02_unauthorized_get.png`
+- `03_post.png`
+- `04_put.png`
+- `05_delete.png`
+- `06_benchmark.png`
+- `07_parser.png`
