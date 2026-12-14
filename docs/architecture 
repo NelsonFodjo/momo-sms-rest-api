@@ -1,6 +1,0 @@
-# System Architecture Overview
-
-1. **Ingestion Layer (`dsa/parser.py`)**: Parses raw `modified_sms_v2.xml` records using `xml.etree.ElementTree` and compiled regex rules to classify transactions and extract financial metadata.
-2. **Relational Storage (`database/database_setup.sql`)**: Normalized MySQL 8.0+ schema (`users`, `transaction_categories`, `transactions`, `system_logs`, `user_transactions`) with foreign keys, check constraints, and B-tree indexes.
-3. **In-Memory Indexing (`dsa/search_benchmark.py`)**: Maps parsed records into a hash table keyed by primary ID for $O(1)$ average-case API retrieval.
-4. **REST API Layer (`api/server.py`)**: Exposes authenticated CRUD endpoints (`GET`, `POST`, `PUT`, `DELETE`) secured via HTTP Basic Authentication.

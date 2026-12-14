@@ -1,0 +1,157 @@
+# MoMo SMS REST API Documentation
+
+## Base URL & Authentication
+- **Base URL:** `http://localhost:8000`
+- **Authentication:** HTTP Basic Authentication (`Authorization: Basic <base64(username:password)>`)
+- **Default Credentials:** `admin` / `secret123` (configurable via `API_USER` and `API_PASS` environment variables)
+
+---
+
+## Endpoints
+
+### 1. List All Transactions
+- **Method & Endpoint:** `GET /transactions`
+- **Description:** Returns the total count and full list of parsed MobileMoney SMS transaction objects.
+- **Request Example:**
+  ```bash
+  curl -i -u admin:secret123 http://localhost:8000/transactions
+  ```
+- **Response Example (`200 OK`):**
+  ```json
+  {
+    "count": 2,
+    "transactions": [
+      {
+        "id": 1,
+        "external_tx_id": "76662021700",
+        "transaction_type": "INCOMING_MONEY",
+        "amount": 2000.0,
+        "fee": 0.0,
+        "balance_after": 2000.0,
+        "currency": "RWF",
+        "sender": "Jane Smith",
+        "receiver": "Account Holder",
+        "timestamp": "2024-05-10T16:30:51Z"
+      }
+    ]
+  }
+  ```
+
+---
+
+### 2. Get Single Transaction by ID
+- **Method & Endpoint:** `GET /transactions/{id}`
+- **Description:** Retrieves a single transaction record in $O(1)$ average time via dictionary lookup.
+- **Request Example:**
+  ```bash
+  curl -i -u admin:secret123 http://localhost:8000/transactions/1
+  ```
+- **Response Example (`200 OK`):**
+  ```json
+  {
+    "id": 1,
+    "external_tx_id": "76662021700",
+    "transaction_type": "INCOMING_MONEY",
+    "amount": 2000.0,
+    "fee": 0.0,
+    "balance_after": 2000.0,
+    "currency": "RWF",
+    "sender": "Jane Smith",
+    "receiver": "Account Holder",
+    "timestamp": "2024-05-10T16:30:51Z"
+  }
+  ```
+
+---
+
+### 3. Create a New Transaction
+- **Method & Endpoint:** `POST /transactions`
+- **Description:** Validates and appends a new transaction record to the store.
+- **Required Fields:** `transaction_type`, `amount`, `sender`, `receiver`
+- **Request Example:**
+  ```bash
+  curl -i -u admin:secret123 -X POST http://localhost:8000/transactions \
+    -H "Content-Type: application/json" \
+    -d '{
+      "transaction_type": "P2P_TRANSFER",
+      "amount": 3500,
+      "fee": 100,
+      "sender": "Account Holder",
+      "receiver": "Samuel Carter (250788111222)",
+      "timestamp": "2024-07-15T09:15:00Z"
+    }'
+  ```
+- **Response Example (`201 Created`):**
+  ```json
+  {
+    "id": 3,
+    "external_tx_id": "MANUAL-00003",
+    "transaction_type": "P2P_TRANSFER",
+    "amount": 3500.0,
+    "fee": 100.0,
+    "balance_after": null,
+    "currency": "RWF",
+    "sender": "Account Holder",
+    "receiver": "Samuel Carter (250788111222)",
+    "timestamp": "2024-07-15T09:15:00Z"
+  }
+  ```
+
+---
+
+### 4. Update an Existing Transaction
+- **Method & Endpoint:** `PUT /transactions/{id}`
+- **Description:** Updates one or more fields of an existing transaction record identified by `{id}`.
+- **Request Example:**
+  ```bash
+  curl -i -u admin:secret123 -X PUT http://localhost:8000/transactions/1 \
+    -H "Content-Type: application/json" \
+    -d '{"amount": 2500.0, "fee": 50.0}'
+  ```
+- **Response Example (`200 OK`):**
+  ```json
+  {
+    "id": 1,
+    "external_tx_id": "76662021700",
+    "transaction_type": "INCOMING_MONEY",
+    "amount": 2500.0,
+    "fee": 50.0,
+    "balance_after": 2000.0,
+    "currency": "RWF",
+    "sender": "Jane Smith",
+    "receiver": "Account Holder",
+    "timestamp": "2024-05-10T16:30:51Z"
+  }
+  ```
+
+---
+
+### 5. Delete a Transaction
+- **Method & Endpoint:** `DELETE /transactions/{id}`
+- **Description:** Deletes the transaction with the specified `{id}` and returns the deleted object.
+- **Request Example:**
+  ```bash
+  curl -i -u admin:secret123 -X DELETE http://localhost:8000/transactions/1
+  ```
+- **Response Example (`200 OK`):**
+  ```json
+  {
+    "message": "Transaction 1 deleted.",
+    "deleted": {
+      "id": 1,
+      "external_tx_id": "76662021700",
+      "transaction_type": "INCOMING_MONEY",
+      "amount": 2500.0
+    }
+  }
+  ```
+
+---
+
+## Error Codes
+
+| Status Code | Error Label | Cause | Example Response |
+| :--- | :--- | :--- | :--- |
+| `400 Bad Request` | `Bad Request` | Malformed JSON, empty request body, non-integer ID, or missing required fields on `POST`. | `{"error": "Bad Request", "message": "Missing required fields: amount"}` |
+| `401 Unauthorized` | `Unauthorized` | Missing `Authorization` header or invalid Basic Auth username/password. | `{"error": "Unauthorized", "message": "Valid Basic Authentication credentials required."}` |
+| `404 Not Found` | `Not Found` | Transaction `{id}` does not exist or route path is invalid. | `{"error": "Not Found", "message": "Transaction with id=999 not found."}` |
